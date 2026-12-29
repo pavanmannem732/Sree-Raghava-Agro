@@ -1,0 +1,16 @@
+# Python / Backend
+Backend/.venv/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+
+# Frontend / Node
+Frontend/node_modules/
+Frontend/dist/
+
+# Android build outputs
+Frontend/android/.gradle/
+Frontend/android/app/build/
+Frontend/android/build/
+*.iml
+.idea/

@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+:root {
+  --srb-blue: #005a9c;
+  --srb-teal: #00b884;
+}
+
+body {
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
