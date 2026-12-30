@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Loader2, Plus, Search, X } from "lucide-react";
+import { Loader2, Pencil, Plus, Search, X } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { BrandLoader } from "../components/BrandLoader";
 import { Pagination } from "../components/Pagination";
@@ -15,6 +15,13 @@ export function AdminProductsPage() {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
+  const [editProduct, setEditProduct] = useState<Product | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    category: "",
+    unit: "",
+    default_price: "",
+  });
   const [form, setForm] = useState({
     sku: "",
     name: "",
@@ -67,6 +74,41 @@ export function AdminProductsPage() {
       await load();
     } finally {
       setTogglingId(null);
+    }
+  };
+
+  const openEdit = (p: Product) => {
+    setError(null);
+    setEditProduct(p);
+    setEditForm({
+      name: p.name,
+      category: p.category || "",
+      unit: p.unit,
+      default_price: String(p.default_price),
+    });
+  };
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editProduct) return;
+    setError(null);
+    setSaving(true);
+    try {
+      await apiRequest(`/api/v1/admin/products/${editProduct.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          name: editForm.name,
+          category: editForm.category || null,
+          unit: editForm.unit,
+          default_price: Number(editForm.default_price || 0),
+        }),
+      });
+      setEditProduct(null);
+      await load();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -128,6 +170,7 @@ export function AdminProductsPage() {
                 <th className="px-4 py-2.5">Unit</th>
                 <th className="px-4 py-2.5">Default Price</th>
                 <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -150,6 +193,15 @@ export function AdminProductsPage() {
                     >
                       {togglingId === p.id && <Loader2 className="w-3 h-3 animate-spin" />}
                       {togglingId === p.id ? "Updating..." : p.is_active ? "Active" : "Inactive"}
+                    </button>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <button
+                      onClick={() => openEdit(p)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-sky-50 text-[#005A9C] font-semibold border border-transparent hover:border-slate-900 hover:bg-sky-100 transition"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      Edit
                     </button>
                   </td>
                 </tr>
@@ -221,6 +273,81 @@ export function AdminProductsPage() {
                 >
                   {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {saving ? "Saving..." : "Save Product"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {editProduct && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-slate-900">
+                Edit Product ({editProduct.sku})
+              </h2>
+              <button onClick={() => setEditProduct(null)}>
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
+            </div>
+            {error && <div className="mb-3 p-2.5 rounded bg-red-50 text-xs text-red-700">{error}</div>}
+            <form onSubmit={handleUpdate} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">Product Name *</label>
+                <input
+                  required
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Category</label>
+                  <input
+                    value={editForm.category}
+                    onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Unit *</label>
+                  <input
+                    required
+                    value={editForm.unit}
+                    onChange={(e) => setEditForm({ ...editForm, unit: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Price (₹) *</label>
+                  <input
+                    required
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={editForm.default_price}
+                    onChange={(e) => setEditForm({ ...editForm, default_price: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditProduct(null)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#005A9C] text-white rounded-lg disabled:opacity-60"
+                >
+                  {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {saving ? "Saving..." : "Update Product"}
                 </button>
               </div>
             </form>
