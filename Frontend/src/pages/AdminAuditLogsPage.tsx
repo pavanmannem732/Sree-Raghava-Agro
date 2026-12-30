@@ -17,6 +17,69 @@ interface AuditLogItem {
 
 const PAGE_SIZE = 15;
 
+const ACTION_LABELS: Record<string, string> = {
+  record_payment: "Recorded Payment",
+  create_credit_sale: "Created Credit Sale",
+  create_farmer: "Registered Farmer",
+  update_farmer_mobile: "Updated Farmer Mobile",
+  login_pin: "Signed In (PIN)",
+  login_otp: "Signed In (OTP)",
+  change_pin: "Changed PIN",
+  create_dealer: "Added Dealer",
+  update_dealer_status: "Updated Dealer Status",
+  create_user: "Created User",
+  create_product: "Added Product",
+  update_product: "Updated Product",
+};
+
+function formatAction(action: string): string {
+  if (ACTION_LABELS[action]) return ACTION_LABELS[action];
+  return action
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatDetails(action: string, details: Record<string, any> | null): string {
+  if (!details || Object.keys(details).length === 0) return "-";
+
+  if (action === "record_payment") {
+    const parts: string[] = [];
+    if (details.payment_code) parts.push(details.payment_code);
+    if (details.amount) parts.push(`₹${Number(details.amount).toLocaleString("en-IN")}`);
+    if (details.method) parts.push(`via ${String(details.method).toUpperCase()}`);
+    return parts.join(" • ") || "-";
+  }
+
+  if (action === "create_credit_sale") {
+    const parts: string[] = [];
+    if (details.transaction_code) parts.push(details.transaction_code);
+    if (details.total_amount) parts.push(`₹${Number(details.total_amount).toLocaleString("en-IN")}`);
+    return parts.join(" • ") || "-";
+  }
+
+  if (action === "create_farmer") {
+    const parts: string[] = [];
+    if (details.farmer_code) parts.push(details.farmer_code);
+    if (details.mobile) parts.push(`Mobile: ${details.mobile}`);
+    return parts.join(" • ") || "-";
+  }
+
+  if (action === "update_dealer_status" && details.status) {
+    return `Status → ${String(details.status).replace(/\b\w/g, (c) => c.toUpperCase())}`;
+  }
+
+  if ((action === "login_pin" || action === "login_otp") && details.mobile) {
+    return `Mobile: ${details.mobile}`;
+  }
+
+  // Generic human-readable fallback (hide internal *_id UUID fields)
+  const readable = Object.entries(details)
+    .filter(([k, v]) => !k.endsWith("_id") && v !== null && v !== undefined && v !== "")
+    .map(([k, v]) => `${k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}: ${v}`);
+
+  return readable.length > 0 ? readable.join(" • ") : "-";
+}
+
 export function AdminAuditLogsPage() {
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
   const [search, setSearch] = useState("");
@@ -33,12 +96,13 @@ export function AdminAuditLogsPage() {
   const filtered = logs.filter((l) => {
     const q = search.trim().toLowerCase();
     if (!q) return true;
+    const summary = formatDetails(l.action, l.details).toLowerCase();
     return (
       (l.actor_name || "").toLowerCase().includes(q) ||
       (l.actor_role || "").toLowerCase().includes(q) ||
       l.entity_type.toLowerCase().includes(q) ||
-      l.action.toLowerCase().includes(q) ||
-      JSON.stringify(l.details || {}).toLowerCase().includes(q)
+      formatAction(l.action).toLowerCase().includes(q) ||
+      summary.includes(q)
     );
   });
 
@@ -62,7 +126,7 @@ export function AdminAuditLogsPage() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          placeholder="Search by actor, role, entity (farmer, credit_sale, payment, dealer), or action"
+          placeholder="Search by actor, role, entity, action, or bill/payment code"
           className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005A9C]"
         />
       </div>
@@ -84,7 +148,7 @@ export function AdminAuditLogsPage() {
                   <th className="px-4 py-2.5">Role</th>
                   <th className="px-4 py-2.5">Entity</th>
                   <th className="px-4 py-2.5">Action</th>
-                  <th className="px-4 py-2.5">Details</th>
+                  <th className="px-4 py-2.5">Summary</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -99,14 +163,16 @@ export function AdminAuditLogsPage() {
                     <td className="px-4 py-2.5 capitalize text-slate-600">
                       {(l.actor_role || "-").replace("_", " ")}
                     </td>
-                    <td className="px-4 py-2.5 font-semibold text-[#005A9C]">{l.entity_type}</td>
+                    <td className="px-4 py-2.5 font-semibold text-[#005A9C] capitalize">
+                      {l.entity_type.replace(/_/g, " ")}
+                    </td>
                     <td className="px-4 py-2.5">
                       <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-medium">
-                        {l.action}
+                        {formatAction(l.action)}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-slate-500 max-w-xs truncate">
-                      {l.details ? JSON.stringify(l.details) : "-"}
+                    <td className="px-4 py-2.5 text-slate-700 font-medium">
+                      {formatDetails(l.action, l.details)}
                     </td>
                   </tr>
                 ))}
