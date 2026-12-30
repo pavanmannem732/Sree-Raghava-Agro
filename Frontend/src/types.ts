@@ -22,6 +22,7 @@ export interface Farmer {
   primary_crops?: string | null;
   credit_limit: number;
   consent_obtained: boolean;
+  is_registered_by_me?: boolean;
   total_outstanding?: number;
 }
 
@@ -69,6 +70,7 @@ export interface Dealer {
 
 export interface AlertItem {
   id: string;
+  farmer_id?: string | null;
   alert_type: string;
   severity: "info" | "warning" | "critical";
   message: string;

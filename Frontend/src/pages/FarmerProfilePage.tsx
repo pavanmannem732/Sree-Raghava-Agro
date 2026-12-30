@@ -4,13 +4,18 @@ import { AlertTriangle, ArrowLeft, Loader2, Plus, IndianRupee, X } from "lucide-
 import { apiRequest } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { BrandLoader } from "../components/BrandLoader";
+import { Pagination } from "../components/Pagination";
 import type { CreditSale, Product } from "../types";
+
+const PAGE_SIZE = 10;
 
 export function FarmerProfilePage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const [profile, setProfile] = useState<any>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const [summaryPage, setSummaryPage] = useState(1);
+  const [billsPage, setBillsPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const [showSaleModal, setShowSaleModal] = useState(false);
@@ -229,114 +234,139 @@ export function FarmerProfilePage() {
         </div>
       </div>
 
-      {/* Dealer-wise Credit Summary */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-100 font-bold text-sm text-[#005A9C]">
-          Dealer-wise Credit Summary
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-[#005A9C] text-white">
-              <tr>
-                <th className="px-4 py-2.5">Dealer</th>
-                <th className="px-4 py-2.5">Credit</th>
-                <th className="px-4 py-2.5">Paid</th>
-                <th className="px-4 py-2.5">Outstanding</th>
-                <th className="px-4 py-2.5">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {dealer_summary.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-4 text-slate-500 text-center">
-                    No dealer credit records yet.
-                  </td>
-                </tr>
-              ) : (
-                dealer_summary.map((row: any) => (
-                  <tr key={row.dealer_id}>
-                    <td className="px-4 py-2.5 font-medium text-slate-800">{row.dealer_name}</td>
-                    <td className="px-4 py-2.5">₹ {Number(row.credit).toLocaleString("en-IN")}</td>
-                    <td className="px-4 py-2.5">₹ {Number(row.paid).toLocaleString("en-IN")}</td>
-                    <td className="px-4 py-2.5 font-semibold">
-                      ₹ {Number(row.outstanding).toLocaleString("en-IN")}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={`px-2 py-0.5 rounded font-semibold ${
-                          row.status === "Overdue"
-                            ? "bg-red-100 text-red-700"
-                            : row.status === "Paid"
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-amber-100 text-amber-800"
-                        }`}
-                      >
-                        {row.status}
-                      </span>
-                    </td>
+      {/* Dealer-wise Credit Summary (Company Admin only) */}
+      {!isDealer && (
+        <div className="space-y-3">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-100 font-bold text-sm text-[#005A9C]">
+              Dealer-wise Credit Summary
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-[#005A9C] text-white">
+                  <tr>
+                    <th className="px-4 py-2.5">Dealer</th>
+                    <th className="px-4 py-2.5">Credit</th>
+                    <th className="px-4 py-2.5">Paid</th>
+                    <th className="px-4 py-2.5">Outstanding</th>
+                    <th className="px-4 py-2.5">Status</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {dealer_summary.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-4 text-slate-500 text-center">
+                        No dealer credit records yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    dealer_summary
+                      .slice((summaryPage - 1) * PAGE_SIZE, summaryPage * PAGE_SIZE)
+                      .map((row: any) => (
+                        <tr key={row.dealer_id}>
+                          <td className="px-4 py-2.5 font-medium text-slate-800">{row.dealer_name}</td>
+                          <td className="px-4 py-2.5">₹ {Number(row.credit).toLocaleString("en-IN")}</td>
+                          <td className="px-4 py-2.5">₹ {Number(row.paid).toLocaleString("en-IN")}</td>
+                          <td className="px-4 py-2.5 font-semibold">
+                            ₹ {Number(row.outstanding).toLocaleString("en-IN")}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <span
+                              className={`px-2 py-0.5 rounded font-semibold ${
+                                row.status === "Overdue"
+                                  ? "bg-red-100 text-red-700"
+                                  : row.status === "Paid"
+                                  ? "bg-emerald-100 text-emerald-700"
+                                  : "bg-amber-100 text-amber-800"
+                              }`}
+                            >
+                              {row.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <Pagination
+            page={summaryPage}
+            pageSize={PAGE_SIZE}
+            totalItems={dealer_summary.length}
+            onPageChange={setSummaryPage}
+          />
         </div>
-      </div>
+      )}
 
       {/* Own Bills / Credit Sales */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-100 font-bold text-sm text-slate-900">
-          {isDealer ? "Your Credit Bills with Farmer" : "All Network Credit Bills"}
-        </div>
-        <div className="divide-y divide-slate-100">
-          {sales.length === 0 ? (
-            <div className="p-4 text-xs text-slate-500">No credit bills recorded yet.</div>
-          ) : (
-            sales.map((s: CreditSale) => {
-              const remaining =
-                Number(s.total_amount) - Number(s.paid_amount) - Number(s.adjusted_amount);
-              return (
-                <div
-                  key={s.id}
-                  className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-900">{s.invoice_number}</span>
-                      <span className="text-[11px] text-slate-500">({s.transaction_code})</span>
-                      <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 capitalize">
-                        {s.payment_status.replace("_", "-")}
-                      </span>
+      <div className="space-y-3">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-100 font-bold text-sm text-slate-900">
+            {isDealer ? "Your Credit Bills with Farmer" : "All Network Credit Bills"}
+          </div>
+          <div className="divide-y divide-slate-100">
+            {sales.length === 0 ? (
+              <div className="p-4 text-xs text-slate-500">No credit bills recorded yet.</div>
+            ) : (
+              sales.slice((billsPage - 1) * PAGE_SIZE, billsPage * PAGE_SIZE).map((s: CreditSale) => {
+                const remaining =
+                  Number(s.total_amount) - Number(s.paid_amount) - Number(s.adjusted_amount);
+                return (
+                  <div
+                    key={s.id}
+                    className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-900">{s.invoice_number}</span>
+                        <span className="text-[11px] text-slate-500">({s.transaction_code})</span>
+                        {!isDealer && s.dealer_name && (
+                          <span className="text-[11px] text-[#005A9C] font-medium">
+                            • {s.dealer_name}
+                          </span>
+                        )}
+                        <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 capitalize">
+                          {s.payment_status.replace("_", "-")}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-500 mt-1">
+                        Sale: {s.sale_date} • Due: {s.due_date} • Total: ₹{" "}
+                        {Number(s.total_amount).toLocaleString("en-IN")} • Remaining:{" "}
+                        <strong>₹ {remaining.toLocaleString("en-IN")}</strong>
+                      </div>
                     </div>
-                    <div className="text-xs text-slate-500 mt-1">
-                      Sale: {s.sale_date} • Due: {s.due_date} • Total: ₹{" "}
-                      {Number(s.total_amount).toLocaleString("en-IN")} • Remaining:{" "}
-                      <strong>₹ {remaining.toLocaleString("en-IN")}</strong>
-                    </div>
+                    {isDealer && remaining > 0 && (
+                      <button
+                        onClick={() => {
+                          setError(null);
+                          setPaySale(s);
+                          setPayForm({
+                            amount: String(remaining),
+                            payment_date: new Date().toISOString().slice(0, 10),
+                            payment_method: "cash",
+                            reference_number: "",
+                            notes: "",
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#00B884] text-white text-xs font-semibold hover:opacity-95 self-start sm:self-center"
+                      >
+                        <IndianRupee className="w-3.5 h-3.5" />
+                        Record Payment
+                      </button>
+                    )}
                   </div>
-                  {isDealer && remaining > 0 && (
-                    <button
-                      onClick={() => {
-                        setError(null);
-                        setPaySale(s);
-                        setPayForm({
-                          amount: String(remaining),
-                          payment_date: new Date().toISOString().slice(0, 10),
-                          payment_method: "cash",
-                          reference_number: "",
-                          notes: "",
-                        });
-                      }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#00B884] text-white text-xs font-semibold hover:opacity-95 self-start sm:self-center"
-                    >
-                      <IndianRupee className="w-3.5 h-3.5" />
-                      Record Payment
-                    </button>
-                  )}
-                </div>
-              );
-            })
-          )}
+                );
+              })
+            )}
+          </div>
         </div>
+        <Pagination
+          page={billsPage}
+          pageSize={PAGE_SIZE}
+          totalItems={sales.length}
+          onPageChange={setBillsPage}
+        />
       </div>
 
       {/* Add Credit Sale Modal */}

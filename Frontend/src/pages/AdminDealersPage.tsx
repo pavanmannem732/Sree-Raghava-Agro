@@ -2,11 +2,15 @@ import React, { useEffect, useState } from "react";
 import { Loader2, Plus, Search, X } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { BrandLoader } from "../components/BrandLoader";
+import { Pagination } from "../components/Pagination";
 import type { Dealer } from "../types";
+
+const PAGE_SIZE = 10;
 
 export function AdminDealersPage() {
   const [dealers, setDealers] = useState<Dealer[]>([]);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -99,7 +103,10 @@ export function AdminDealersPage() {
         <input
           type="text"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           placeholder="Search by dealer code, business name, owner, mobile, or location"
           className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005A9C]"
         />
@@ -112,6 +119,7 @@ export function AdminDealersPage() {
           No dealers match your search.
         </div>
       ) : (
+        <>
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="bg-[#005A9C] text-white">
@@ -125,7 +133,7 @@ export function AdminDealersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredDealers.map((d) => (
+              {filteredDealers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((d) => (
                 <tr key={d.id}>
                   <td className="px-4 py-2.5 font-semibold">{d.dealer_code}</td>
                   <td className="px-4 py-2.5 font-medium text-slate-900">{d.business_name}</td>
@@ -175,6 +183,8 @@ export function AdminDealersPage() {
             </tbody>
           </table>
         </div>
+        <Pagination page={page} pageSize={PAGE_SIZE} totalItems={filteredDealers.length} onPageChange={setPage} />
+      </>
       )}
 
       {showAdd && (

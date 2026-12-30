@@ -8,6 +8,7 @@ import {
   Package,
   LogOut,
   Bell,
+  History,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
@@ -26,6 +27,7 @@ export function Layout() {
         { to: "/admin/products", label: "Products", icon: Package },
         { to: "/farmers", label: "Farmers", icon: Users },
         { to: "/reports", label: "Reports", icon: BarChart3 },
+        { to: "/admin/audit-logs", label: "Audit Logs", icon: History },
       ]
     : [
         { to: "/", label: "Home", icon: LayoutDashboard },

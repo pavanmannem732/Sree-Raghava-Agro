@@ -6,16 +6,34 @@ from sqlalchemy.orm import Session
 from app.models.entities import CreditSale, Dealer, Farmer, FarmerConsent
 
 
-def search_farmers(db: Session, term: str = "", limit: int = 30) -> list[dict]:
-    outstanding_expr = func.coalesce(
-        func.sum(
-            case(
-                (CreditSale.is_reversed.is_(False), CreditSale.total_amount - CreditSale.paid_amount - CreditSale.adjusted_amount),
-                else_=0,
-            )
-        ),
-        0,
-    )
+def search_farmers(db: Session, term: str = "", dealer_id: str | None = None, limit: int = 500) -> list[dict]:
+    if dealer_id:
+        did = uuid.UUID(dealer_id)
+        outstanding_expr = func.coalesce(
+            func.sum(
+                case(
+                    (
+                        (CreditSale.is_reversed.is_(False)) & (CreditSale.dealer_id == did),
+                        CreditSale.total_amount - CreditSale.paid_amount - CreditSale.adjusted_amount,
+                    ),
+                    else_=0,
+                )
+            ),
+            0,
+        )
+        is_mine_expr = case((Farmer.created_by_dealer_id == did, 0), else_=1)
+    else:
+        outstanding_expr = func.coalesce(
+            func.sum(
+                case(
+                    (CreditSale.is_reversed.is_(False), CreditSale.total_amount - CreditSale.paid_amount - CreditSale.adjusted_amount),
+                    else_=0,
+                )
+            ),
+            0,
+        )
+        is_mine_expr = None
+
     query = db.query(Farmer, outstanding_expr.label("total_outstanding")).outerjoin(
         CreditSale, CreditSale.farmer_id == Farmer.id
     )
@@ -28,9 +46,14 @@ def search_farmers(db: Session, term: str = "", limit: int = 30) -> list[dict]:
                 Farmer.full_name.ilike(like),
             )
         )
-        query = query.group_by(Farmer.id).order_by(Farmer.full_name.asc()).limit(limit)
+
+    query = query.group_by(Farmer.id)
+    if is_mine_expr is not None:
+        query = query.order_by(is_mine_expr.asc(), Farmer.full_name.asc())
     else:
-        query = query.group_by(Farmer.id).order_by(Farmer.created_at.desc()).limit(limit)
+        query = query.order_by(Farmer.full_name.asc())
+
+    query = query.limit(limit)
 
     return [
         {
@@ -46,6 +69,7 @@ def search_farmers(db: Session, term: str = "", limit: int = 30) -> list[dict]:
             "primary_crops": f.primary_crops,
             "credit_limit": f.credit_limit,
             "consent_obtained": f.consent_obtained,
+            "is_registered_by_me": (str(f.created_by_dealer_id) == dealer_id) if dealer_id else False,
             "total_outstanding": float(outstanding or 0),
         }
         for f, outstanding in query.all()

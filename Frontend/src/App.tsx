@@ -12,6 +12,7 @@ import { AlertsPage } from "./pages/AlertsPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { AdminDealersPage } from "./pages/AdminDealersPage";
 import { AdminProductsPage } from "./pages/AdminProductsPage";
+import { AdminAuditLogsPage } from "./pages/AdminAuditLogsPage";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -59,6 +60,14 @@ export function App() {
               element={
                 <AdminOnlyRoute>
                   <AdminProductsPage />
+                </AdminOnlyRoute>
+              }
+            />
+            <Route
+              path="admin/audit-logs"
+              element={
+                <AdminOnlyRoute>
+                  <AdminAuditLogsPage />
                 </AdminOnlyRoute>
               }
             />

@@ -2,16 +2,21 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../api/client";
 import { BrandLoader } from "../components/BrandLoader";
+import { Pagination } from "../components/Pagination";
 import type { CreditSale } from "../types";
+
+const PAGE_SIZE = 15;
 
 export function LedgerPage() {
   const [sales, setSales] = useState<CreditSale[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
-    const qs = statusFilter ? `?status=${statusFilter}` : "";
+    setPage(1);
+    const qs = statusFilter ? `?status=${statusFilter}&limit=200` : "?limit=200";
     apiRequest<CreditSale[]>(`/api/v1/ledger/sales${qs}`)
       .then(setSales)
       .finally(() => setLoading(false));
@@ -48,8 +53,9 @@ export function LedgerPage() {
           No credit sales found for this filter.
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
-          {sales.map((s) => {
+        <>
+          <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
+            {sales.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((s) => {
             const remaining =
               Number(s.total_amount) - Number(s.paid_amount) - Number(s.adjusted_amount);
             return (
@@ -89,7 +95,9 @@ export function LedgerPage() {
               </Link>
             );
           })}
-        </div>
+          </div>
+          <Pagination page={page} pageSize={PAGE_SIZE} totalItems={sales.length} onPageChange={setPage} />
+        </>
       )}
     </div>
   );

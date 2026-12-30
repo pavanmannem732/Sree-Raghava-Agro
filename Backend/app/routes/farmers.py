@@ -12,11 +12,11 @@ router = APIRouter(prefix="/api/v1/farmers", tags=["Farmers"])
 @router.get("")
 def search_farmers(
     q: str = Query(default="", description="Search by mobile number, Farmer ID, or name"),
-    limit: int = Query(default=30, le=100),
-    _: dict = Depends(get_current_user),
+    limit: int = Query(default=500, le=500),
+    current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return farmer_service.search_farmers(db, q=q, limit=limit)
+    return farmer_service.search_farmers(db, current_user, q=q, limit=limit)
 
 
 @router.post("", status_code=201)

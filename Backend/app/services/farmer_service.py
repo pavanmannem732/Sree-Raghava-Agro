@@ -26,8 +26,9 @@ def _serialize_farmer(f) -> dict:
     }
 
 
-def search_farmers(db: Session, q: str = "", limit: int = 30) -> list[dict]:
-    return farmer_repo.search_farmers(db, term=q.strip(), limit=limit)
+def search_farmers(db: Session, current_user: dict, q: str = "", limit: int = 500) -> list[dict]:
+    dealer_filter = None if current_user["role"] == "company_admin" else current_user["dealer_id"]
+    return farmer_repo.search_farmers(db, term=q.strip(), dealer_id=dealer_filter, limit=limit)
 
 
 def register_farmer(db: Session, current_user: dict, payload: FarmerCreate) -> dict:
@@ -99,7 +100,7 @@ def get_farmer_profile(db: Session, current_user: dict, farmer_id: str) -> dict:
     snapshot = farmer_repo.get_farmer_credit_snapshot(db, farmer_id)
 
     dealer_summary = []
-    if farmer.consent_obtained or current_user["role"] == "company_admin":
+    if current_user["role"] == "company_admin":
         for row in farmer_repo.get_farmer_dealer_summary(db, farmer_id):
             if row["outstanding"] <= 0:
                 status = "Paid"

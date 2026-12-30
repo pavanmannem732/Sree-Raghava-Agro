@@ -154,19 +154,37 @@ export function DashboardPage() {
           <p className="text-xs text-slate-500">No unread alerts right now.</p>
         ) : (
           <div className="space-y-2">
-            {alerts.map((a) => (
-              <div
-                key={a.id}
-                className={`p-3 rounded-lg text-xs border ${
-                  a.severity === "critical"
-                    ? "bg-red-50 border-red-200 text-red-800"
-                    : "bg-amber-50 border-amber-200 text-amber-800"
-                }`}
-              >
-                <div className="font-semibold">{a.farmer_name || "Farmer Alert"}</div>
-                <div className="mt-0.5">{a.message}</div>
-              </div>
-            ))}
+            {alerts.map((a) =>
+              a.farmer_id ? (
+                <Link
+                  key={a.id}
+                  to={`/farmers/${a.farmer_id}`}
+                  className={`block p-3 rounded-lg text-xs border transition hover:shadow-sm ${
+                    a.severity === "critical"
+                      ? "bg-red-50 border-red-200 text-red-800 hover:border-red-400"
+                      : "bg-amber-50 border-amber-200 text-amber-800 hover:border-amber-400"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">{a.farmer_name || "Farmer Alert"}</span>
+                    <span className="text-[11px] font-semibold text-[#005A9C]">View credit details →</span>
+                  </div>
+                  <div className="mt-0.5">{a.message}</div>
+                </Link>
+              ) : (
+                <div
+                  key={a.id}
+                  className={`p-3 rounded-lg text-xs border ${
+                    a.severity === "critical"
+                      ? "bg-red-50 border-red-200 text-red-800"
+                      : "bg-amber-50 border-amber-200 text-amber-800"
+                  }`}
+                >
+                  <div className="font-semibold">{a.farmer_name || "Farmer Alert"}</div>
+                  <div className="mt-0.5">{a.message}</div>
+                </div>
+              )
+            )}
           </div>
         )}
       </div>

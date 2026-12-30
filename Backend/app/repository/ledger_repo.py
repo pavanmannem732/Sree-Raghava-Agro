@@ -182,6 +182,7 @@ def list_alerts(db: Session, dealer_id: str | None = None, unread_only: bool = F
     return [
         {
             "id": str(a.id),
+            "farmer_id": str(a.farmer_id) if a.farmer_id else None,
             "alert_type": a.alert_type,
             "severity": a.severity,
             "message": a.message,

@@ -2,11 +2,15 @@ import React, { useEffect, useState } from "react";
 import { Loader2, Plus, Search, X } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { BrandLoader } from "../components/BrandLoader";
+import { Pagination } from "../components/Pagination";
 import type { Product } from "../types";
+
+const PAGE_SIZE = 10;
 
 export function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -97,7 +101,10 @@ export function AdminProductsPage() {
         <input
           type="text"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           placeholder="Search by SKU, product name, or category"
           className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005A9C]"
         />
@@ -110,6 +117,7 @@ export function AdminProductsPage() {
           No products match your search.
         </div>
       ) : (
+        <>
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="bg-[#005A9C] text-white">
@@ -123,7 +131,7 @@ export function AdminProductsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredProducts.map((p) => (
+              {filteredProducts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((p) => (
                 <tr key={p.id}>
                   <td className="px-4 py-2.5 font-semibold">{p.sku}</td>
                   <td className="px-4 py-2.5 font-medium text-slate-900">{p.name}</td>
@@ -149,6 +157,8 @@ export function AdminProductsPage() {
             </tbody>
           </table>
         </div>
+        <Pagination page={page} pageSize={PAGE_SIZE} totalItems={filteredProducts.length} onPageChange={setPage} />
+      </>
       )}
 
       {showAdd && (

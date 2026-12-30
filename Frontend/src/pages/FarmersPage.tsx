@@ -3,12 +3,16 @@ import { Link, useNavigate } from "react-router-dom";
 import { Search, UserPlus, X, AlertCircle, LayoutGrid, List } from "lucide-react";
 import { ApiError, apiRequest } from "../api/client";
 import { BrandLoader } from "../components/BrandLoader";
+import { Pagination } from "../components/Pagination";
 import type { Farmer } from "../types";
+
+const PAGE_SIZE = 12;
 
 export function FarmersPage() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [viewMode, setViewMode] = useState<"widget" | "list">("widget");
+  const [page, setPage] = useState(1);
   const [farmers, setFarmers] = useState<Farmer[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
@@ -31,7 +35,8 @@ export function FarmersPage() {
 
   const fetchFarmers = (q = "") => {
     setLoading(true);
-    apiRequest<Farmer[]>(`/api/v1/farmers?q=${encodeURIComponent(q)}&limit=100`)
+    setPage(1);
+    apiRequest<Farmer[]>(`/api/v1/farmers?q=${encodeURIComponent(q)}&limit=500`)
       .then(setFarmers)
       .finally(() => setLoading(false));
   };
@@ -144,68 +149,86 @@ export function FarmersPage() {
           No farmers found. Try another search or register a new farmer.
         </div>
       ) : viewMode === "widget" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {farmers.map((f) => (
-            <Link
-              key={f.id}
-              to={`/farmers/${f.id}`}
-              className="bg-white rounded-xl border border-slate-200 p-4 hover:border-[#005A9C] transition flex items-center justify-between"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-slate-900">{f.full_name}</span>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-50 text-[#005A9C]">
-                    {f.farmer_code}
-                  </span>
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {farmers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((f) => (
+              <Link
+                key={f.id}
+                to={`/farmers/${f.id}`}
+                className="bg-white rounded-xl border border-slate-200 p-4 hover:border-[#005A9C] transition flex items-center justify-between"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-sm font-bold text-slate-900">{f.full_name}</span>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-50 text-[#005A9C]">
+                      {f.farmer_code}
+                    </span>
+                    {f.is_registered_by_me && (
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-[#00B884]">
+                        Your Farmer
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-slate-600 mt-1">
+                    {f.mobile} • {f.village}, {f.mandal}
+                  </div>
                 </div>
-                <div className="text-xs text-slate-600 mt-1">
-                  {f.mobile} • {f.village}, {f.mandal}
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-[11px] text-slate-500">Outstanding</div>
-                <div className="text-sm font-bold text-slate-900">
-                  ₹ {Number(f.total_outstanding || 0).toLocaleString("en-IN")}
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-[#005A9C] text-white">
-              <tr>
-                <th className="px-4 py-2.5">Farmer ID</th>
-                <th className="px-4 py-2.5">Name</th>
-                <th className="px-4 py-2.5">Mobile</th>
-                <th className="px-4 py-2.5">Location</th>
-                <th className="px-4 py-2.5">Crops</th>
-                <th className="px-4 py-2.5 text-right">Outstanding</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {farmers.map((f) => (
-                <tr
-                  key={f.id}
-                  onClick={() => navigate(`/farmers/${f.id}`)}
-                  className="hover:bg-sky-50/60 cursor-pointer transition"
-                >
-                  <td className="px-4 py-2.5 font-semibold text-[#005A9C]">{f.farmer_code}</td>
-                  <td className="px-4 py-2.5 font-medium text-slate-900">{f.full_name}</td>
-                  <td className="px-4 py-2.5 text-slate-600">{f.mobile}</td>
-                  <td className="px-4 py-2.5 text-slate-600">
-                    {f.village}, {f.mandal}
-                  </td>
-                  <td className="px-4 py-2.5 text-slate-500">{f.primary_crops || "-"}</td>
-                  <td className="px-4 py-2.5 text-right font-bold text-slate-900">
+                <div className="text-right">
+                  <div className="text-[11px] text-slate-500">Outstanding</div>
+                  <div className="text-sm font-bold text-slate-900">
                     ₹ {Number(f.total_outstanding || 0).toLocaleString("en-IN")}
-                  </td>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+          <Pagination page={page} pageSize={PAGE_SIZE} totalItems={farmers.length} onPageChange={setPage} />
+        </>
+      ) : (
+        <>
+          <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-[#005A9C] text-white">
+                <tr>
+                  <th className="px-4 py-2.5">Farmer ID</th>
+                  <th className="px-4 py-2.5">Name</th>
+                  <th className="px-4 py-2.5">Mobile</th>
+                  <th className="px-4 py-2.5">Location</th>
+                  <th className="px-4 py-2.5">Crops</th>
+                  <th className="px-4 py-2.5 text-right">Outstanding</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {farmers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((f) => (
+                  <tr
+                    key={f.id}
+                    onClick={() => navigate(`/farmers/${f.id}`)}
+                    className="hover:bg-sky-50/60 cursor-pointer transition"
+                  >
+                    <td className="px-4 py-2.5 font-semibold text-[#005A9C]">{f.farmer_code}</td>
+                    <td className="px-4 py-2.5 font-medium text-slate-900">
+                      {f.full_name}
+                      {f.is_registered_by_me && (
+                        <span className="ml-2 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-[#00B884]">
+                          Your Farmer
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-600">{f.mobile}</td>
+                    <td className="px-4 py-2.5 text-slate-600">
+                      {f.village}, {f.mandal}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-500">{f.primary_crops || "-"}</td>
+                    <td className="px-4 py-2.5 text-right font-bold text-slate-900">
+                      ₹ {Number(f.total_outstanding || 0).toLocaleString("en-IN")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pagination page={page} pageSize={PAGE_SIZE} totalItems={farmers.length} onPageChange={setPage} />
+        </>
       )}
 
       {/* Register Farmer Modal */}

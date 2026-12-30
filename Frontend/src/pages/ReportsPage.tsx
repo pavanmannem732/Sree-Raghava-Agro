@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { BrandLoader } from "../components/BrandLoader";
+import { Pagination } from "../components/Pagination";
+
+const PAGE_SIZE = 15;
 
 export function ReportsPage() {
   const { user } = useAuth();
@@ -10,10 +13,12 @@ export function ReportsPage() {
     isAdmin ? "dealers" : "overdue"
   );
   const [rows, setRows] = useState<any[]>([]);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
+    setPage(1);
     const endpointMap: Record<string, string> = {
       dealers: "/api/v1/reports/dealer-wise",
       farmers: "/api/v1/reports/farmer-wise",
@@ -81,7 +86,7 @@ export function ReportsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {rows.map((r, idx) => (
+              {rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((r, idx) => (
                 <tr key={idx}>
                   {Object.values(r).map((val: any, cIdx) => (
                     <td key={cIdx} className="px-4 py-2.5 whitespace-nowrap text-slate-700">
@@ -94,6 +99,9 @@ export function ReportsPage() {
           </table>
         )}
       </div>
+      {!loading && (
+        <Pagination page={page} pageSize={PAGE_SIZE} totalItems={rows.length} onPageChange={setPage} />
+      )}
     </div>
   );
 }
