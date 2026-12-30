@@ -78,6 +78,10 @@ def get_current_user(
         "dealer_id": str(user.dealer_id) if user.dealer_id else None,
         "dealer_name": dealer.business_name if dealer else None,
         "dealer_status": dealer.status if dealer else None,
+        "village": dealer.village if dealer else None,
+        "mandal": dealer.mandal if dealer else None,
+        "district": dealer.district if dealer else None,
+        "gst_number": dealer.gst_number if dealer else None,
     }
 
 

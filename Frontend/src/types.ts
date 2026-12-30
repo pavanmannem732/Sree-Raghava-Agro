@@ -7,6 +7,10 @@ export interface AuthUser {
   role: UserRole;
   dealer_id: string | null;
   dealer_name: string | null;
+  village?: string | null;
+  mandal?: string | null;
+  district?: string | null;
+  gst_number?: string | null;
 }
 
 export interface Farmer {

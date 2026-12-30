@@ -4,7 +4,13 @@ from app.core.config import settings
 from app.core.exceptions import AppError
 from app.core.security import create_access_token, hash_pin, verify_pin
 from app.repository import admin_repo, audit_repo
-from app.schemas.auth import ChangePinRequest, LoginRequest, OtpRequest, OtpVerifyRequest
+from app.schemas.auth import (
+    ChangePinRequest,
+    LoginRequest,
+    OtpRequest,
+    OtpVerifyRequest,
+    ProfileUpdateRequest,
+)
 
 
 def _serialize_user_payload(user, dealer) -> dict:
@@ -110,3 +116,54 @@ def change_pin(db: Session, current_user: dict, payload: ChangePinRequest) -> di
     )
     db.commit()
     return {"message": "PIN updated successfully"}
+
+
+def update_profile(db: Session, current_user: dict, payload: ProfileUpdateRequest) -> dict:
+    user = admin_repo.get_user_by_id(db, current_user["id"])
+    if not user:
+        raise AppError("User not found", status_code=404)
+
+    user.full_name = payload.full_name.strip()
+    dealer = None
+    if user.dealer_id:
+        dealer = admin_repo.get_dealer_by_id(db, str(user.dealer_id))
+        if dealer and user.role == "dealer_owner":
+            if payload.business_name is not None:
+                dealer.business_name = payload.business_name.strip()
+            dealer.owner_name = user.full_name
+            if payload.village is not None:
+                dealer.village = payload.village.strip() or None
+            if payload.mandal is not None:
+                dealer.mandal = payload.mandal.strip() or None
+            if payload.district is not None:
+                dealer.district = payload.district.strip() or None
+            if payload.gst_number is not None:
+                dealer.gst_number = payload.gst_number.strip() or None
+
+    audit_repo.create_audit_log(
+        db,
+        actor_user_id=user.id,
+        actor_role=user.role,
+        entity_type="user",
+        entity_id=user.id,
+        action="update_profile",
+        details={"full_name": user.full_name, "business_name": dealer.business_name if dealer else None},
+    )
+    db.commit()
+    db.refresh(user)
+    if dealer:
+        db.refresh(dealer)
+
+    return {
+        "id": str(user.id),
+        "full_name": user.full_name,
+        "mobile": user.mobile,
+        "role": user.role,
+        "dealer_id": str(user.dealer_id) if user.dealer_id else None,
+        "dealer_name": dealer.business_name if dealer else None,
+        "dealer_status": dealer.status if dealer else None,
+        "village": dealer.village if dealer else None,
+        "mandal": dealer.mandal if dealer else None,
+        "district": dealer.district if dealer else None,
+        "gst_number": dealer.gst_number if dealer else None,
+    }

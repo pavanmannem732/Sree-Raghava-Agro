@@ -7,6 +7,7 @@ interface AuthContextValue {
   loading: boolean;
   loginWithPin: (mobile: string, pin: string) => Promise<AuthUser>;
   loginWithOtp: (mobile: string, otp: string) => Promise<AuthUser>;
+  refreshUser: () => Promise<void>;
   logout: () => void;
 }
 
@@ -48,13 +49,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res.user;
   };
 
+  const refreshUser = async () => {
+    const fresh = await apiRequest<AuthUser>("/api/v1/auth/me", { bypassCache: true });
+    setUser(fresh);
+  };
+
   const logout = () => {
     setAuthToken(null);
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, loginWithPin, loginWithOtp, logout }}>
+    <AuthContext.Provider value={{ user, loading, loginWithPin, loginWithOtp, refreshUser, logout }}>
       {children}
     </AuthContext.Provider>
   );
