@@ -45,7 +45,7 @@ export function Layout() {
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-slate-50">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:w-64 md:flex-col bg-white border-r border-slate-200">
+      <aside className="hidden md:flex md:w-64 md:flex-col md:sticky md:top-0 md:h-screen bg-white border-r border-slate-200 shrink-0">
         <div className="p-4 border-b border-slate-100 flex items-center gap-3">
           <img
             src="/sri-raghava-logo.png"
@@ -123,7 +123,7 @@ export function Layout() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 pb-20 md:pb-8 p-4 md:p-6 max-w-6xl w-full mx-auto">
+      <main className="min-w-0 flex-1 pb-20 md:pb-8 p-4 md:p-6 max-w-6xl w-full mx-auto">
         <Outlet />
       </main>
 

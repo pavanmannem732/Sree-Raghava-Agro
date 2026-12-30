@@ -15,7 +15,7 @@ interface AuditLogItem {
   created_at: string;
 }
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 10;
 
 const ACTION_LABELS: Record<string, string> = {
   record_payment: "Recorded Payment",
@@ -61,6 +61,17 @@ function formatDetails(action: string, details: Record<string, any> | null): str
     const parts: string[] = [];
     if (details.farmer_code) parts.push(details.farmer_code);
     if (details.mobile) parts.push(`Mobile: ${details.mobile}`);
+    return parts.join(" • ") || "-";
+  }
+
+  if (action === "update_farmer_mobile") {
+    const parts: string[] = [];
+    if (details.farmer_code) parts.push(details.farmer_code);
+    if (details.old_mobile && details.new_mobile) {
+      parts.push(`${details.old_mobile} → ${details.new_mobile}`);
+    }
+    if (details.otp_verified) parts.push("OTP Verified");
+    if (details.verification_note) parts.push(`Note: ${details.verification_note}`);
     return parts.join(" • ") || "-";
   }
 
@@ -140,7 +151,7 @@ export function AdminAuditLogsPage() {
       ) : (
         <>
           <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-xs text-left whitespace-nowrap">
               <thead className="bg-[#005A9C] text-white">
                 <tr>
                   <th className="px-4 py-2.5">Timestamp</th>
@@ -153,8 +164,8 @@ export function AdminAuditLogsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {paginated.map((l) => (
-                  <tr key={l.id}>
-                    <td className="px-4 py-2.5 whitespace-nowrap text-slate-500">
+                  <tr key={l.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-2.5 text-slate-500">
                       {new Date(l.created_at).toLocaleString("en-IN")}
                     </td>
                     <td className="px-4 py-2.5 font-medium text-slate-900">
@@ -167,7 +178,7 @@ export function AdminAuditLogsPage() {
                       {l.entity_type.replace(/_/g, " ")}
                     </td>
                     <td className="px-4 py-2.5">
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-medium">
+                      <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-medium">
                         {formatAction(l.action)}
                       </span>
                     </td>
