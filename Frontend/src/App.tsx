@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { subscribeServiceUnavailable } from "./api/client";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { Layout } from "./components/Layout";
 import { BrandLoader } from "./components/BrandLoader";
@@ -14,6 +15,8 @@ import { AdminDealersPage } from "./pages/AdminDealersPage";
 import { AdminProductsPage } from "./pages/AdminProductsPage";
 import { AdminAuditLogsPage } from "./pages/AdminAuditLogsPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { ServiceUnavailablePage } from "./pages/ServiceUnavailablePage";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -29,6 +32,23 @@ function AdminOnlyRoute({ children }: { children: React.ReactNode }) {
 }
 
 export function App() {
+  const [serviceDown, setServiceDown] = useState(false);
+
+  useEffect(() => {
+    return subscribeServiceUnavailable(() => setServiceDown(true));
+  }, []);
+
+  if (serviceDown) {
+    return (
+      <ServiceUnavailablePage
+        onRecovered={() => {
+          setServiceDown(false);
+          window.location.reload();
+        }}
+      />
+    );
+  }
+
   return (
     <AuthProvider>
       <BrowserRouter>
@@ -74,7 +94,7 @@ export function App() {
               }
             />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
