@@ -19,3 +19,14 @@ class FarmerCreate(BaseModel):
 class FarmerMobileUpdate(BaseModel):
     new_mobile: str = Field(..., min_length=10, max_length=15)
     verification_note: str = Field(..., min_length=3, max_length=300)
+
+
+class FarmerMobileOtpRequest(BaseModel):
+    new_mobile: str = Field(..., min_length=10, max_length=15)
+    verification_note: str = Field(..., min_length=3, max_length=300)
+
+
+class FarmerMobileOtpVerify(BaseModel):
+    new_mobile: str = Field(..., min_length=10, max_length=15)
+    otp: str = Field(..., min_length=4, max_length=6)
+    verification_note: str = Field(..., min_length=3, max_length=300)

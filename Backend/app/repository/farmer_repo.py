@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
-from app.models.entities import CreditSale, Dealer, Farmer, FarmerConsent
+from app.models.entities import CreditSale, Dealer, Farmer, FarmerConsent, OtpVerification
 
 
 def search_farmers(db: Session, term: str = "", dealer_id: str | None = None, limit: int = 500) -> list[dict]:
@@ -99,6 +99,33 @@ def create_farmer_consent(db: Session, **fields) -> FarmerConsent:
     db.add(consent)
     db.flush()
     return consent
+
+
+def create_otp_verification(db: Session, **fields) -> OtpVerification:
+    otp_row = OtpVerification(**fields)
+    db.add(otp_row)
+    db.flush()
+    return otp_row
+
+
+def get_latest_active_otp(
+    db: Session,
+    *,
+    purpose: str,
+    target_id: str,
+    mobile: str,
+) -> OtpVerification | None:
+    return (
+        db.query(OtpVerification)
+        .filter(
+            OtpVerification.purpose == purpose,
+            OtpVerification.target_id == uuid.UUID(target_id),
+            OtpVerification.mobile == mobile,
+            OtpVerification.verified_at.is_(None),
+        )
+        .order_by(OtpVerification.created_at.desc())
+        .first()
+    )
 
 
 def get_farmer_credit_snapshot(db: Session, farmer_id: str) -> dict:

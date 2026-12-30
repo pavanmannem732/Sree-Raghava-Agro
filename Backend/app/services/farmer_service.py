@@ -1,10 +1,17 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import secrets
 import uuid
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppError
+from app.core.security import hash_pin, verify_pin
 from app.repository import audit_repo, farmer_repo, ledger_repo
-from app.schemas.farmer import FarmerCreate, FarmerMobileUpdate
+from app.schemas.farmer import (
+    FarmerCreate,
+    FarmerMobileOtpRequest,
+    FarmerMobileOtpVerify,
+    FarmerMobileUpdate,
+)
 
 
 def _serialize_farmer(f) -> dict:
@@ -92,6 +99,116 @@ def register_farmer(db: Session, current_user: dict, payload: FarmerCreate) -> d
     return _serialize_farmer(farmer)
 
 
+def _dispatch_otp(mobile: str, otp: str) -> str | None:
+    """
+    Pluggable OTP dispatcher.
+    Currently no SMS gateway is configured, so we return the OTP preview for in-app verification.
+    When MSG91 / Fast2SMS / Twilio is added later, call it here and return None.
+    """
+    return otp
+
+
+def request_mobile_update_otp(
+    db: Session,
+    current_user: dict,
+    farmer_id: str,
+    payload: FarmerMobileOtpRequest,
+) -> dict:
+    farmer = farmer_repo.get_farmer_by_id(db, farmer_id)
+    if not farmer:
+        raise AppError("Farmer not found", status_code=404)
+
+    new_mobile = payload.new_mobile.strip()
+    if new_mobile == farmer.mobile:
+        raise AppError("New mobile number must be different from current mobile number", status_code=400)
+
+    if farmer_repo.get_farmer_by_mobile(db, new_mobile, exclude_id=farmer_id):
+        raise AppError("Another farmer already uses this mobile number", status_code=409)
+
+    otp = f"{secrets.randbelow(900000) + 100000}"
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+
+    farmer_repo.create_otp_verification(
+        db,
+        purpose="farmer_mobile_update",
+        target_id=farmer.id,
+        mobile=new_mobile,
+        otp_hash=hash_pin(otp),
+        expires_at=expires_at,
+        created_by_user_id=uuid.UUID(current_user["id"]),
+    )
+    db.commit()
+
+    preview_otp = _dispatch_otp(new_mobile, otp)
+    res = {
+        "message": f"Verification OTP generated for {new_mobile} (valid for 5 minutes)",
+        "expires_in_seconds": 300,
+    }
+    if preview_otp:
+        res["dev_otp"] = preview_otp
+    return res
+
+
+def verify_and_update_farmer_mobile(
+    db: Session,
+    current_user: dict,
+    farmer_id: str,
+    payload: FarmerMobileOtpVerify,
+) -> dict:
+    farmer = farmer_repo.get_farmer_by_id(db, farmer_id)
+    if not farmer:
+        raise AppError("Farmer not found", status_code=404)
+
+    new_mobile = payload.new_mobile.strip()
+    if farmer_repo.get_farmer_by_mobile(db, new_mobile, exclude_id=farmer_id):
+        raise AppError("Another farmer already uses this mobile number", status_code=409)
+
+    otp_row = farmer_repo.get_latest_active_otp(
+        db,
+        purpose="farmer_mobile_update",
+        target_id=farmer_id,
+        mobile=new_mobile,
+    )
+    if not otp_row:
+        raise AppError("No active OTP request found. Please request a new OTP.", status_code=400)
+
+    now = datetime.now(timezone.utc)
+    if otp_row.expires_at < now:
+        raise AppError("OTP has expired. Please request a new OTP.", status_code=400)
+
+    if otp_row.attempts >= otp_row.max_attempts:
+        raise AppError("Maximum OTP attempts exceeded. Please request a new OTP.", status_code=429)
+
+    if not verify_pin(payload.otp.strip(), otp_row.otp_hash):
+        otp_row.attempts += 1
+        db.commit()
+        remaining = otp_row.max_attempts - otp_row.attempts
+        raise AppError(f"Invalid OTP. {remaining} attempt(s) remaining.", status_code=400)
+
+    otp_row.verified_at = now
+    old_mobile = farmer.mobile
+    farmer.mobile = new_mobile
+
+    audit_repo.create_audit_log(
+        db,
+        actor_user_id=current_user["id"],
+        actor_role=current_user["role"],
+        entity_type="farmer",
+        entity_id=farmer.id,
+        action="update_farmer_mobile",
+        details={
+            "farmer_code": farmer.farmer_code,
+            "old_mobile": old_mobile,
+            "new_mobile": new_mobile,
+            "otp_verified": True,
+            "verification_note": payload.verification_note.strip(),
+        },
+    )
+    db.commit()
+    db.refresh(farmer)
+    return _serialize_farmer(farmer)
+
+
 def get_farmer_profile(db: Session, current_user: dict, farmer_id: str) -> dict:
     farmer = farmer_repo.get_farmer_by_id(db, farmer_id)
     if not farmer:
@@ -157,6 +274,116 @@ def update_farmer_mobile(db: Session, current_user: dict, farmer_id: str, payloa
             "old_mobile": old_mobile,
             "new_mobile": new_mobile,
             "verification_note": payload.verification_note,
+        },
+    )
+    db.commit()
+    db.refresh(farmer)
+    return _serialize_farmer(farmer)
+
+
+def _dispatch_otp(mobile: str, otp: str) -> str | None:
+    """
+    Pluggable OTP dispatcher.
+    Currently no SMS gateway is configured, so we return the OTP preview for in-app verification.
+    When MSG91 / Fast2SMS / Twilio is added later, call it here and return None.
+    """
+    return otp
+
+
+def request_mobile_update_otp(
+    db: Session,
+    current_user: dict,
+    farmer_id: str,
+    payload: FarmerMobileOtpRequest,
+) -> dict:
+    farmer = farmer_repo.get_farmer_by_id(db, farmer_id)
+    if not farmer:
+        raise AppError("Farmer not found", status_code=404)
+
+    new_mobile = payload.new_mobile.strip()
+    if new_mobile == farmer.mobile:
+        raise AppError("New mobile number must be different from current mobile number", status_code=400)
+
+    if farmer_repo.get_farmer_by_mobile(db, new_mobile, exclude_id=farmer_id):
+        raise AppError("Another farmer already uses this mobile number", status_code=409)
+
+    otp = f"{secrets.randbelow(900000) + 100000}"
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+
+    farmer_repo.create_otp_verification(
+        db,
+        purpose="farmer_mobile_update",
+        target_id=farmer.id,
+        mobile=new_mobile,
+        otp_hash=hash_pin(otp),
+        expires_at=expires_at,
+        created_by_user_id=uuid.UUID(current_user["id"]),
+    )
+    db.commit()
+
+    preview_otp = _dispatch_otp(new_mobile, otp)
+    res = {
+        "message": f"Verification OTP generated for {new_mobile} (valid for 5 minutes)",
+        "expires_in_seconds": 300,
+    }
+    if preview_otp:
+        res["dev_otp"] = preview_otp
+    return res
+
+
+def verify_and_update_farmer_mobile(
+    db: Session,
+    current_user: dict,
+    farmer_id: str,
+    payload: FarmerMobileOtpVerify,
+) -> dict:
+    farmer = farmer_repo.get_farmer_by_id(db, farmer_id)
+    if not farmer:
+        raise AppError("Farmer not found", status_code=404)
+
+    new_mobile = payload.new_mobile.strip()
+    if farmer_repo.get_farmer_by_mobile(db, new_mobile, exclude_id=farmer_id):
+        raise AppError("Another farmer already uses this mobile number", status_code=409)
+
+    otp_row = farmer_repo.get_latest_active_otp(
+        db,
+        purpose="farmer_mobile_update",
+        target_id=farmer_id,
+        mobile=new_mobile,
+    )
+    if not otp_row:
+        raise AppError("No active OTP request found. Please request a new OTP.", status_code=400)
+
+    now = datetime.now(timezone.utc)
+    if otp_row.expires_at < now:
+        raise AppError("OTP has expired. Please request a new OTP.", status_code=400)
+
+    if otp_row.attempts >= otp_row.max_attempts:
+        raise AppError("Maximum OTP attempts exceeded. Please request a new OTP.", status_code=429)
+
+    if not verify_pin(payload.otp.strip(), otp_row.otp_hash):
+        otp_row.attempts += 1
+        db.commit()
+        remaining = otp_row.max_attempts - otp_row.attempts
+        raise AppError(f"Invalid OTP. {remaining} attempt(s) remaining.", status_code=400)
+
+    otp_row.verified_at = now
+    old_mobile = farmer.mobile
+    farmer.mobile = new_mobile
+
+    audit_repo.create_audit_log(
+        db,
+        actor_user_id=current_user["id"],
+        actor_role=current_user["role"],
+        entity_type="farmer",
+        entity_id=farmer.id,
+        action="update_farmer_mobile",
+        details={
+            "farmer_code": farmer.farmer_code,
+            "old_mobile": old_mobile,
+            "new_mobile": new_mobile,
+            "otp_verified": True,
+            "verification_note": payload.verification_note.strip(),
         },
     )
     db.commit()

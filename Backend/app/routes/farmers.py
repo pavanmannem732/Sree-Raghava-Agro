@@ -3,7 +3,12 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user, require_roles
-from app.schemas.farmer import FarmerCreate, FarmerMobileUpdate
+from app.schemas.farmer import (
+    FarmerCreate,
+    FarmerMobileOtpRequest,
+    FarmerMobileOtpVerify,
+    FarmerMobileUpdate,
+)
 from app.services import farmer_service
 
 router = APIRouter(prefix="/api/v1/farmers", tags=["Farmers"])
@@ -45,3 +50,23 @@ def update_farmer_mobile(
     db: Session = Depends(get_db),
 ):
     return farmer_service.update_farmer_mobile(db, current_user, farmer_id, payload)
+
+
+@router.post("/{farmer_id}/mobile/request-otp")
+def request_farmer_mobile_otp(
+    farmer_id: str,
+    payload: FarmerMobileOtpRequest,
+    current_user: dict = Depends(require_roles("company_admin", "dealer_owner", "dealer_staff")),
+    db: Session = Depends(get_db),
+):
+    return farmer_service.request_mobile_update_otp(db, current_user, farmer_id, payload)
+
+
+@router.post("/{farmer_id}/mobile/verify")
+def verify_farmer_mobile_otp(
+    farmer_id: str,
+    payload: FarmerMobileOtpVerify,
+    current_user: dict = Depends(require_roles("company_admin", "dealer_owner", "dealer_staff")),
+    db: Session = Depends(get_db),
+):
+    return farmer_service.verify_and_update_farmer_mobile(db, current_user, farmer_id, payload)

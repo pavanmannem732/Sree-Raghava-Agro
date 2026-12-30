@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, Loader2, Plus, IndianRupee, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Loader2, Phone, Plus, IndianRupee, Trash2, X } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { BrandLoader } from "../components/BrandLoader";
@@ -37,6 +37,16 @@ export function FarmerProfilePage() {
     reference_number: "",
     notes: "",
   });
+
+  const [showMobileModal, setShowMobileModal] = useState(false);
+  const [mobileStep, setMobileStep] = useState<"request" | "verify">("request");
+  const [mobileForm, setMobileForm] = useState({
+    new_mobile: "",
+    verification_note: "",
+    otp: "",
+  });
+  const [mobileOtpHint, setMobileOtpHint] = useState<string | null>(null);
+  const [savingMobile, setSavingMobile] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadData = () => {
@@ -160,6 +170,51 @@ export function FarmerProfilePage() {
     }
   };
 
+  const handleRequestMobileOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSavingMobile(true);
+    try {
+      const res = await apiRequest<{ message: string; dev_otp?: string }>(
+        `/api/v1/farmers/${id}/mobile/request-otp`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            new_mobile: mobileForm.new_mobile,
+            verification_note: mobileForm.verification_note,
+          }),
+        }
+      );
+      setMobileOtpHint(res.dev_otp ? `Verification OTP: ${res.dev_otp}` : res.message);
+      setMobileStep("verify");
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSavingMobile(false);
+    }
+  };
+
+  const handleVerifyMobileOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSavingMobile(true);
+    try {
+      await apiRequest(`/api/v1/farmers/${id}/mobile/verify`, {
+        method: "POST",
+        body: JSON.stringify(mobileForm),
+      });
+      setShowMobileModal(false);
+      setMobileStep("request");
+      setMobileForm({ new_mobile: "", verification_note: "", otp: "" });
+      setMobileOtpHint(null);
+      loadData();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSavingMobile(false);
+    }
+  };
+
   if (loading) return <BrandLoader label="Loading farmer profile..." />;
   if (!profile) return <div className="p-6 text-sm text-red-600">Farmer not found.</div>;
 
@@ -184,9 +239,25 @@ export function FarmerProfilePage() {
               {farmer.farmer_code}
             </span>
           </div>
-          <div className="text-xs text-slate-600 mt-1">
-            Mobile: <strong>{farmer.mobile}</strong> • {farmer.village}, {farmer.mandal},{" "}
-            {farmer.district}
+          <div className="text-xs text-slate-600 mt-1 flex flex-wrap items-center gap-2">
+            <span>
+              Mobile: <strong>{farmer.mobile}</strong> • {farmer.village}, {farmer.mandal},{" "}
+              {farmer.district}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setMobileStep("request");
+                setMobileOtpHint(null);
+                setMobileForm({ new_mobile: "", verification_note: "", otp: "" });
+                setShowMobileModal(true);
+              }}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 text-[#005A9C] font-semibold hover:bg-sky-100 transition"
+            >
+              <Phone className="w-3 h-3" />
+              Update Mobile
+            </button>
           </div>
           {farmer.primary_crops && (
             <div className="text-xs text-slate-500 mt-0.5">
@@ -645,6 +716,124 @@ export function FarmerProfilePage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Update Mobile with OTP Modal */}
+      {showMobileModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-slate-900">Update Farmer Mobile (OTP)</h2>
+              <button onClick={() => setShowMobileModal(false)}>
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-500 mb-3">
+              Current Mobile: <strong>{farmer.mobile}</strong>
+            </p>
+            {error && (
+              <div className="mb-3 p-2.5 rounded bg-red-50 text-xs text-red-700">{error}</div>
+            )}
+            {mobileOtpHint && (
+              <div className="mb-3 p-2.5 rounded bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
+                {mobileOtpHint}
+              </div>
+            )}
+
+            {mobileStep === "request" ? (
+              <form onSubmit={handleRequestMobileOtp} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">New Mobile Number *</label>
+                  <input
+                    type="tel"
+                    required
+                    minLength={10}
+                    maxLength={15}
+                    value={mobileForm.new_mobile}
+                    onChange={(e) => setMobileForm({ ...mobileForm, new_mobile: e.target.value })}
+                    placeholder="Enter 10-digit new mobile number"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Verification Reason *</label>
+                  <input
+                    required
+                    minLength={3}
+                    value={mobileForm.verification_note}
+                    onChange={(e) => setMobileForm({ ...mobileForm, verification_note: e.target.value })}
+                    placeholder="e.g. Farmer changed SIM, verified at shop"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileModal(false)}
+                    className="px-4 py-2 text-xs font-semibold text-slate-600 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingMobile}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#005A9C] rounded-lg disabled:opacity-60"
+                  >
+                    {savingMobile && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    {savingMobile ? "Generating..." : "Generate OTP"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyMobileOtp} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    Enter 6-Digit OTP for {mobileForm.new_mobile} *
+                  </label>
+                  <input
+                    required
+                    minLength={4}
+                    maxLength={6}
+                    value={mobileForm.otp}
+                    onChange={(e) => setMobileForm({ ...mobileForm, otp: e.target.value })}
+                    placeholder="Enter 6-digit OTP"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+                <div className="flex items-center justify-between pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileStep("request");
+                      setMobileOtpHint(null);
+                      setError(null);
+                    }}
+                    className="text-xs font-semibold text-[#005A9C] hover:underline"
+                  >
+                    Change Number
+                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowMobileModal(false)}
+                      className="px-4 py-2 text-xs font-semibold text-slate-600 rounded-lg"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingMobile}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#00B884] rounded-lg disabled:opacity-60"
+                    >
+                      {savingMobile && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      {savingMobile ? "Verifying..." : "Verify & Update"}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
