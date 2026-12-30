@@ -33,7 +33,7 @@ export function DashboardPage() {
     ])
       .then(([dash, al]) => {
         setData(dash);
-        setAlerts(al.slice(0, 5));
+        setAlerts(al.slice(0, 3));
       })
       .finally(() => setLoading(false));
   }, []);
