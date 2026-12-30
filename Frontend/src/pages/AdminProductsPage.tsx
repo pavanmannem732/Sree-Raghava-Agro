@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Loader2, Plus, X } from "lucide-react";
+import { Loader2, Plus, Search, X } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { BrandLoader } from "../components/BrandLoader";
 import type { Product } from "../types";
 
 export function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -65,24 +66,49 @@ export function AdminProductsPage() {
     }
   };
 
+  const filteredProducts = products.filter((p) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      p.sku.toLowerCase().includes(q) ||
+      p.name.toLowerCase().includes(q) ||
+      (p.category || "").toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900">Product Master</h1>
           <p className="text-xs text-slate-500">Manage Sri Raghava Biotech agricultural products</p>
         </div>
         <button
           onClick={() => setShowAdd(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#005A9C] text-white text-xs font-semibold"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#005A9C] text-white text-xs font-semibold self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Add Product
         </button>
       </div>
 
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by SKU, product name, or category"
+          className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005A9C]"
+        />
+      </div>
+
       {loading ? (
         <BrandLoader label="Loading products..." />
+      ) : filteredProducts.length === 0 ? (
+        <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-sm text-slate-500">
+          No products match your search.
+        </div>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
           <table className="w-full text-xs text-left">
@@ -97,7 +123,7 @@ export function AdminProductsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {products.map((p) => (
+              {filteredProducts.map((p) => (
                 <tr key={p.id}>
                   <td className="px-4 py-2.5 font-semibold">{p.sku}</td>
                   <td className="px-4 py-2.5 font-medium text-slate-900">{p.name}</td>

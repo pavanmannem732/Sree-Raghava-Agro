@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Loader2, Plus, X } from "lucide-react";
+import { Loader2, Plus, Search, X } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { BrandLoader } from "../components/BrandLoader";
 import type { Dealer } from "../types";
 
 export function AdminDealersPage() {
   const [dealers, setDealers] = useState<Dealer[]>([]);
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -64,24 +65,52 @@ export function AdminDealersPage() {
     }
   };
 
+  const filteredDealers = dealers.filter((d) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      d.dealer_code.toLowerCase().includes(q) ||
+      d.business_name.toLowerCase().includes(q) ||
+      d.owner_name.toLowerCase().includes(q) ||
+      d.mobile.toLowerCase().includes(q) ||
+      (d.village || "").toLowerCase().includes(q) ||
+      (d.district || "").toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900">Dealer Management</h1>
           <p className="text-xs text-slate-500">Approve, suspend, and onboard participating dealers</p>
         </div>
         <button
           onClick={() => setShowAdd(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#005A9C] text-white text-xs font-semibold"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#005A9C] text-white text-xs font-semibold self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Add Dealer
         </button>
       </div>
 
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by dealer code, business name, owner, mobile, or location"
+          className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005A9C]"
+        />
+      </div>
+
       {loading ? (
         <BrandLoader label="Loading dealers..." />
+      ) : filteredDealers.length === 0 ? (
+        <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-sm text-slate-500">
+          No dealers match your search.
+        </div>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
           <table className="w-full text-xs text-left">
@@ -96,7 +125,7 @@ export function AdminDealersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {dealers.map((d) => (
+              {filteredDealers.map((d) => (
                 <tr key={d.id}>
                   <td className="px-4 py-2.5 font-semibold">{d.dealer_code}</td>
                   <td className="px-4 py-2.5 font-medium text-slate-900">{d.business_name}</td>

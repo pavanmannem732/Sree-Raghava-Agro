@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, UserPlus, X, AlertCircle } from "lucide-react";
+import { Search, UserPlus, X, AlertCircle, LayoutGrid, List } from "lucide-react";
 import { ApiError, apiRequest } from "../api/client";
 import { BrandLoader } from "../components/BrandLoader";
 import type { Farmer } from "../types";
@@ -8,6 +8,7 @@ import type { Farmer } from "../types";
 export function FarmersPage() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"widget" | "list">("widget");
   const [farmers, setFarmers] = useState<Farmer[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
@@ -30,7 +31,7 @@ export function FarmersPage() {
 
   const fetchFarmers = (q = "") => {
     setLoading(true);
-    apiRequest<Farmer[]>(`/api/v1/farmers?q=${encodeURIComponent(q)}`)
+    apiRequest<Farmer[]>(`/api/v1/farmers?q=${encodeURIComponent(q)}&limit=100`)
       .then(setFarmers)
       .finally(() => setLoading(false));
   };
@@ -93,8 +94,8 @@ export function FarmersPage() {
         </button>
       </div>
 
-      <form onSubmit={handleSearch} className="flex gap-2">
-        <div className="relative flex-1">
+      <form onSubmit={handleSearch} className="flex flex-wrap gap-2">
+        <div className="relative flex-1 min-w-[220px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
           <input
             type="text"
@@ -110,6 +111,30 @@ export function FarmersPage() {
         >
           Search
         </button>
+        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
+          <button
+            type="button"
+            onClick={() => setViewMode("widget")}
+            title="Widget View"
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition ${
+              viewMode === "widget" ? "bg-[#005A9C] text-white" : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            Widget
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("list")}
+            title="List View"
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition ${
+              viewMode === "list" ? "bg-[#005A9C] text-white" : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <List className="w-3.5 h-3.5" />
+            List
+          </button>
+        </div>
       </form>
 
       {loading ? (
@@ -118,7 +143,7 @@ export function FarmersPage() {
         <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-sm text-slate-500">
           No farmers found. Try another search or register a new farmer.
         </div>
-      ) : (
+      ) : viewMode === "widget" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {farmers.map((f) => (
             <Link
@@ -145,6 +170,41 @@ export function FarmersPage() {
               </div>
             </Link>
           ))}
+        </div>
+      ) : (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead className="bg-[#005A9C] text-white">
+              <tr>
+                <th className="px-4 py-2.5">Farmer ID</th>
+                <th className="px-4 py-2.5">Name</th>
+                <th className="px-4 py-2.5">Mobile</th>
+                <th className="px-4 py-2.5">Location</th>
+                <th className="px-4 py-2.5">Crops</th>
+                <th className="px-4 py-2.5 text-right">Outstanding</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {farmers.map((f) => (
+                <tr
+                  key={f.id}
+                  onClick={() => navigate(`/farmers/${f.id}`)}
+                  className="hover:bg-sky-50/60 cursor-pointer transition"
+                >
+                  <td className="px-4 py-2.5 font-semibold text-[#005A9C]">{f.farmer_code}</td>
+                  <td className="px-4 py-2.5 font-medium text-slate-900">{f.full_name}</td>
+                  <td className="px-4 py-2.5 text-slate-600">{f.mobile}</td>
+                  <td className="px-4 py-2.5 text-slate-600">
+                    {f.village}, {f.mandal}
+                  </td>
+                  <td className="px-4 py-2.5 text-slate-500">{f.primary_crops || "-"}</td>
+                  <td className="px-4 py-2.5 text-right font-bold text-slate-900">
+                    ₹ {Number(f.total_outstanding || 0).toLocaleString("en-IN")}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
