@@ -77,6 +77,19 @@ export function FarmersPage() {
     }
   };
 
+  const filteredFarmers = farmers.filter((f) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      f.mobile.toLowerCase().includes(q) ||
+      f.farmer_code.toLowerCase().includes(q) ||
+      f.full_name.toLowerCase().includes(q) ||
+      f.village.toLowerCase().includes(q) ||
+      f.mandal.toLowerCase().includes(q) ||
+      f.district.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -104,9 +117,13 @@ export function FarmersPage() {
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
           <input
             type="text"
+            autoComplete="off"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by mobile number, Farmer ID (SRB-F-...), or name"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search by mobile number, Farmer ID (SRB-F-...), name, or village"
             className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005A9C]"
           />
         </div>
@@ -144,14 +161,14 @@ export function FarmersPage() {
 
       {loading ? (
         <BrandLoader label="Loading farmers..." />
-      ) : farmers.length === 0 ? (
+      ) : filteredFarmers.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-6 text-center text-sm text-slate-500">
           No farmers found. Try another search or register a new farmer.
         </div>
       ) : viewMode === "widget" ? (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {farmers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((f) => (
+            {filteredFarmers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((f) => (
               <Link
                 key={f.id}
                 to={`/farmers/${f.id}`}
@@ -182,7 +199,7 @@ export function FarmersPage() {
               </Link>
             ))}
           </div>
-          <Pagination page={page} pageSize={PAGE_SIZE} totalItems={farmers.length} onPageChange={setPage} />
+          <Pagination page={page} pageSize={PAGE_SIZE} totalItems={filteredFarmers.length} onPageChange={setPage} />
         </>
       ) : (
         <>
@@ -199,7 +216,7 @@ export function FarmersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {farmers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((f) => (
+                {filteredFarmers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((f) => (
                   <tr
                     key={f.id}
                     onClick={() => navigate(`/farmers/${f.id}`)}
@@ -227,7 +244,7 @@ export function FarmersPage() {
               </tbody>
             </table>
           </div>
-          <Pagination page={page} pageSize={PAGE_SIZE} totalItems={farmers.length} onPageChange={setPage} />
+          <Pagination page={page} pageSize={PAGE_SIZE} totalItems={filteredFarmers.length} onPageChange={setPage} />
         </>
       )}
 
