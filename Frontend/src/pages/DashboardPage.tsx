@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
+  Globe,
   IndianRupee,
   Mail,
   MapPin,
@@ -220,6 +221,17 @@ export function DashboardPage() {
             </div>
 
             <div className="flex items-center gap-3 pt-1">
+              {/* Website */}
+              <a
+                href="https://www.sriraghavabiotech.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Official Website"
+                title="https://www.sriraghavabiotech.com/"
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 hover:text-white transition"
+              >
+                <Globe className="w-4 h-4" />
+              </a>
               {/* Instagram */}
               <a
                 href="#"
