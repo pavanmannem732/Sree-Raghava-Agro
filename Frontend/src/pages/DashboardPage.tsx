@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, IndianRupee, Search, UserPlus, Users, Receipt } from "lucide-react";
+import {
+  AlertTriangle,
+  IndianRupee,
+  Mail,
+  MapPin,
+  Phone,
+  Search,
+  UserPlus,
+  Users,
+  Receipt,
+} from "lucide-react";
 import { apiRequest } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { BrandLoader } from "../components/BrandLoader";
@@ -188,6 +198,114 @@ export function DashboardPage() {
           </div>
         )}
       </div>
+
+      {/* Branded Sri Raghava Biotech Footer */}
+      <footer className="rounded-2xl bg-gradient-to-r from-[#003E6B] via-[#005A9C] to-[#00796B] text-white p-6 shadow-sm">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="bg-white rounded-xl p-1.5 shadow-xs">
+                <img
+                  src="/sri-raghava-logo.png"
+                  alt="Sri Raghava Biotech"
+                  className="h-9 w-9 object-contain"
+                />
+              </div>
+              <div>
+                <h3 className="text-base font-bold tracking-wide">Sri Raghava Biotech</h3>
+                <p className="text-xs text-sky-100">
+                  Advancing Healthcare and Agriculture for a Better Tomorrow
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 pt-1">
+              {/* Instagram */}
+              <a
+                href="#"
+                onClick={(e) => e.preventDefault()}
+                aria-label="Instagram"
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 hover:text-white transition"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                </svg>
+              </a>
+              {/* Facebook */}
+              <a
+                href="#"
+                onClick={(e) => e.preventDefault()}
+                aria-label="Facebook"
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 hover:text-white transition"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                </svg>
+              </a>
+              {/* Twitter / X */}
+              <a
+                href="#"
+                onClick={(e) => e.preventDefault()}
+                aria-label="Twitter"
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 hover:text-white transition"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
+                </svg>
+              </a>
+              {/* LinkedIn */}
+              <a
+                href="#"
+                onClick={(e) => e.preventDefault()}
+                aria-label="LinkedIn"
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-sky-100 hover:text-white transition"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+                  <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+                  <rect x="2" y="9" width="4" height="12" />
+                  <circle cx="4" cy="4" r="2" />
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <h4 className="text-sm font-bold text-emerald-300">Contact Us</h4>
+            <a
+              href="https://www.google.com/maps?q=17.4398889,78.5729722"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-2.5 text-sky-100 hover:text-white transition"
+            >
+              <MapPin className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
+              <span>
+                Sri Raghava Biotech PVT LTD. Plot No 34NP, 1st Floor, Vivekananda Nagar, Mallapur,
+                Hyderabad, Medchal Malkajgiri, Telangana, 500076.
+              </span>
+            </a>
+            <div className="flex items-center gap-2.5 text-sky-100">
+              <Phone className="w-4 h-4 text-emerald-300 shrink-0" />
+              <div className="flex flex-wrap gap-3">
+                <a href="tel:+919705553738" className="hover:text-white transition">
+                  +91 9705553738
+                </a>
+                <a href="tel:+919059993738" className="hover:text-white transition">
+                  +91 9059993738
+                </a>
+              </div>
+            </div>
+            <a
+              href="mailto:info@sriraghavabiotech.com"
+              className="flex items-center gap-2.5 text-sky-100 hover:text-white transition"
+            >
+              <Mail className="w-4 h-4 text-emerald-300 shrink-0" />
+              <span>info@sriraghavabiotech.com</span>
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

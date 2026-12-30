@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Loader2, Pencil, Plus, Search, X } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { BrandLoader } from "../components/BrandLoader";
+import { ConfirmModal } from "../components/ConfirmModal";
 import { Pagination } from "../components/Pagination";
 import type { Product } from "../types";
 
@@ -13,6 +14,7 @@ export function AdminProductsPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [confirmDeactivateProduct, setConfirmDeactivateProduct] = useState<Product | null>(null);
   const [saving, setSaving] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
@@ -186,7 +188,13 @@ export function AdminProductsPage() {
                   <td className="px-4 py-2.5">
                     <button
                       disabled={togglingId === p.id}
-                      onClick={() => toggleActive(p)}
+                      onClick={() => {
+                        if (p.is_active) {
+                          setConfirmDeactivateProduct(p);
+                        } else {
+                          toggleActive(p);
+                        }
+                      }}
                       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded font-semibold border border-transparent hover:border-slate-900 transition disabled:opacity-60 ${
                         p.is_active ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
                       }`}
@@ -354,6 +362,24 @@ export function AdminProductsPage() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmDeactivateProduct)}
+        title="Deactivate Product?"
+        message={
+          confirmDeactivateProduct
+            ? `Are you sure you want to deactivate "${confirmDeactivateProduct.name}" (${confirmDeactivateProduct.sku})? Dealers will not see it when recording new credit sales.`
+            : ""
+        }
+        confirmLabel="Yes, Deactivate"
+        loading={Boolean(confirmDeactivateProduct && togglingId === confirmDeactivateProduct.id)}
+        onCancel={() => setConfirmDeactivateProduct(null)}
+        onConfirm={async () => {
+          if (!confirmDeactivateProduct) return;
+          await toggleActive(confirmDeactivateProduct);
+          setConfirmDeactivateProduct(null);
+        }}
+      />
     </div>
   );
 }

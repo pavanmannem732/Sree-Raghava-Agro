@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Loader2, Plus, Search, X } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { BrandLoader } from "../components/BrandLoader";
+import { ConfirmModal } from "../components/ConfirmModal";
 import { Pagination } from "../components/Pagination";
 import type { Dealer } from "../types";
 
@@ -13,6 +14,7 @@ export function AdminDealersPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
+  const [confirmSuspendDealer, setConfirmSuspendDealer] = useState<Dealer | null>(null);
   const [saving, setSaving] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [form, setForm] = useState({
@@ -170,7 +172,7 @@ export function AdminDealersPage() {
                     {d.status !== "suspended" && (
                       <button
                         disabled={actionId === d.id}
-                        onClick={() => updateStatus(d.id, "suspended")}
+                        onClick={() => setConfirmSuspendDealer(d)}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-red-50 text-red-700 font-semibold border border-transparent hover:border-slate-900 hover:bg-red-100 transition disabled:opacity-60"
                       >
                         {actionId === d.id && <Loader2 className="w-3 h-3 animate-spin" />}
@@ -266,6 +268,24 @@ export function AdminDealersPage() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmSuspendDealer)}
+        title="Suspend Dealer?"
+        message={
+          confirmSuspendDealer
+            ? `Are you sure you want to suspend "${confirmSuspendDealer.business_name}" (${confirmSuspendDealer.dealer_code})? They will not be able to access their account from this moment.`
+            : ""
+        }
+        confirmLabel="Yes, Suspend Dealer"
+        loading={Boolean(confirmSuspendDealer && actionId === confirmSuspendDealer.id)}
+        onCancel={() => setConfirmSuspendDealer(null)}
+        onConfirm={async () => {
+          if (!confirmSuspendDealer) return;
+          await updateStatus(confirmSuspendDealer.id, "suspended");
+          setConfirmSuspendDealer(null);
+        }}
+      />
     </div>
   );
 }
