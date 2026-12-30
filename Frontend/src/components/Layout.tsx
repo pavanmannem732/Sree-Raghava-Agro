@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import {
   LayoutDashboard,
   Users,
@@ -6,7 +6,6 @@ import {
   BarChart3,
   ShieldCheck,
   Package,
-  LogOut,
   Bell,
   History,
   ChevronRight,
@@ -23,8 +22,7 @@ function getInitials(name: string) {
 }
 
 export function Layout() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
 
   if (!user) return null;
 
@@ -46,11 +44,6 @@ export function Layout() {
         { to: "/alerts", label: "Alerts", icon: Bell },
         { to: "/reports", label: "Reports", icon: BarChart3 },
       ];
-
-  const handleLogout = () => {
-    logout();
-    navigate("/login");
-  };
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-slate-50">
@@ -121,8 +114,8 @@ export function Layout() {
             </span>
           </div>
 
-          {/* Top-Right Profile Chip + Sign Out */}
-          <div className="flex items-center gap-2 ml-auto">
+          {/* Top-Right Profile Chip */}
+          <div className="flex items-center ml-auto">
             <Link
               to="/profile"
               title="Open Profile Dashboard"
@@ -141,14 +134,6 @@ export function Layout() {
               </div>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#005A9C]" />
             </Link>
-
-            <button
-              onClick={handleLogout}
-              className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-full transition"
-              title="Sign Out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
           </div>
         </header>
 
