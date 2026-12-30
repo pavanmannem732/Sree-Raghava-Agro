@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, Loader2, Plus, IndianRupee, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Loader2, Plus, IndianRupee, Trash2, X } from "lucide-react";
 import { apiRequest } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { BrandLoader } from "../components/BrandLoader";
@@ -25,11 +25,8 @@ export function FarmerProfilePage() {
     invoice_number: "",
     sale_date: new Date().toISOString().slice(0, 10),
     due_date: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-    product_id: "",
-    product_name: "",
-    quantity: "1",
-    unit_price: "",
     notes: "",
+    items: [{ product_id: "", product_name: "", quantity: "1", unit_price: "" }],
   });
 
   const [paySale, setPaySale] = useState<CreditSale | null>(null);
@@ -62,15 +59,43 @@ export function FarmerProfilePage() {
 
   const isDealer = user?.role !== "company_admin";
 
-  const handleProductSelect = (productId: string) => {
+  const handleProductSelect = (index: number, productId: string) => {
     const p = products.find((x) => x.id === productId);
-    setSaleForm({
-      ...saleForm,
+    const updated = [...saleForm.items];
+    updated[index] = {
+      ...updated[index],
       product_id: productId,
       product_name: p ? p.name : "",
       unit_price: p ? String(p.default_price) : "",
+    };
+    setSaleForm({ ...saleForm, items: updated });
+  };
+
+  const handleItemChange = (index: number, field: "product_name" | "quantity" | "unit_price", val: string) => {
+    const updated = [...saleForm.items];
+    updated[index] = { ...updated[index], [field]: val };
+    setSaleForm({ ...saleForm, items: updated });
+  };
+
+  const addSaleItem = () => {
+    setSaleForm({
+      ...saleForm,
+      items: [...saleForm.items, { product_id: "", product_name: "", quantity: "1", unit_price: "" }],
     });
   };
+
+  const removeSaleItem = (index: number) => {
+    if (saleForm.items.length <= 1) return;
+    setSaleForm({
+      ...saleForm,
+      items: saleForm.items.filter((_, idx) => idx !== index),
+    });
+  };
+
+  const saleGrandTotal = saleForm.items.reduce(
+    (sum, item) => sum + (Number(item.quantity) || 0) * (Number(item.unit_price) || 0),
+    0
+  );
 
   const handleCreateSale = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,17 +110,22 @@ export function FarmerProfilePage() {
           sale_date: saleForm.sale_date,
           due_date: saleForm.due_date,
           notes: saleForm.notes || null,
-          items: [
-            {
-              product_id: saleForm.product_id || null,
-              product_name: saleForm.product_name,
-              quantity: Number(saleForm.quantity),
-              unit_price: Number(saleForm.unit_price),
-            },
-          ],
+          items: saleForm.items.map((item) => ({
+            product_id: item.product_id || null,
+            product_name: item.product_name,
+            quantity: Number(item.quantity),
+            unit_price: Number(item.unit_price),
+          })),
         }),
       });
       setShowSaleModal(false);
+      setSaleForm({
+        invoice_number: "",
+        sale_date: new Date().toISOString().slice(0, 10),
+        due_date: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+        notes: "",
+        items: [{ product_id: "", product_name: "", quantity: "1", unit_price: "" }],
+      });
       loadData();
     } catch (err: any) {
       setError(err.message);
@@ -372,7 +402,7 @@ export function FarmerProfilePage() {
       {/* Add Credit Sale Modal */}
       {showSaleModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-bold text-slate-900">Add Credit Sale</h2>
               <button onClick={() => setShowSaleModal(false)}>
@@ -415,56 +445,104 @@ export function FarmerProfilePage() {
                   />
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">Select Product</label>
-                <select
-                  value={saleForm.product_id}
-                  onChange={(e) => handleProductSelect(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
-                >
-                  <option value="">-- Custom / Select from Master --</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} (₹{p.default_price})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">Product Name *</label>
-                <input
-                  required
-                  value={saleForm.product_name}
-                  onChange={(e) => setSaleForm({ ...saleForm, product_name: e.target.value })}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold mb-1">Quantity *</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0.1"
-                    required
-                    value={saleForm.quantity}
-                    onChange={(e) => setSaleForm({ ...saleForm, quantity: e.target.value })}
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
-                  />
+
+              <div className="space-y-3 pt-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">Products</span>
+                  <button
+                    type="button"
+                    onClick={addSaleItem}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#005A9C] hover:underline"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Another Product
+                  </button>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold mb-1">Unit Price (₹) *</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    required
-                    value={saleForm.unit_price}
-                    onChange={(e) => setSaleForm({ ...saleForm, unit_price: e.target.value })}
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
-                  />
-                </div>
+
+                {saleForm.items.map((item, idx) => {
+                  const lineTotal = (Number(item.quantity) || 0) * (Number(item.unit_price) || 0);
+                  return (
+                    <div key={idx} className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold text-slate-500">Item #{idx + 1}</span>
+                        {saleForm.items.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeSaleItem(idx)}
+                            className="text-red-600 hover:text-red-700"
+                            title="Remove item"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      <div>
+                        <select
+                          value={item.product_id}
+                          onChange={(e) => handleProductSelect(idx, e.target.value)}
+                          className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+                        >
+                          <option value="">-- Custom / Select from Master --</option>
+                          {products.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name} (₹{p.default_price})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <input
+                          required
+                          placeholder="Product Name *"
+                          value={item.product_name}
+                          onChange={(e) => handleItemChange(idx, "product_name", e.target.value)}
+                          className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+                        />
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 items-end">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Qty *</label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            min="0.1"
+                            required
+                            value={item.quantity}
+                            onChange={(e) => handleItemChange(idx, "quantity", e.target.value)}
+                            className="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Unit Price (₹) *</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            required
+                            value={item.unit_price}
+                            onChange={(e) => handleItemChange(idx, "unit_price", e.target.value)}
+                            className="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+                          />
+                        </div>
+                        <div className="bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-right">
+                          <div className="text-[10px] text-slate-500">Line Total</div>
+                          <div className="text-xs font-bold text-[#005A9C]">
+                            ₹ {lineTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
+
+              <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#005A9C]">Total Credit Amount</span>
+                <span className="text-base font-bold text-[#005A9C]">
+                  ₹ {saleGrandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                </span>
+              </div>
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
